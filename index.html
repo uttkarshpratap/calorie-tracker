@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Fuel Log – Calorie & Protein Tracker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Fuel Log</h1>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings">⚙︎</button>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-view="day">Daily</button>
+  <button class="tab" data-view="week">Weekly</button>
+  <button class="tab" data-view="month">Monthly</button>
+</nav>
+
+<main>
+  <!-- Period navigator -->
+  <div class="period">
+    <button id="prevBtn" class="icon-btn" aria-label="Previous">‹</button>
+    <div class="period-label">
+      <div id="periodTitle"></div>
+      <button id="todayBtn" class="link-btn">Jump to today</button>
+    </div>
+    <button id="nextBtn" class="icon-btn" aria-label="Next">›</button>
+  </div>
+
+  <!-- Summary cards -->
+  <section class="cards">
+    <div class="card">
+      <div class="card-head"><span>Calories</span><span id="calPct" class="pct"></span></div>
+      <div class="big"><span id="calVal">0</span><small> / <span id="calTarget">0</span> kcal</small></div>
+      <div class="bar"><div id="calBar" class="fill cal"></div></div>
+      <div id="calLeft" class="sub"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span>Protein</span><span id="proPct" class="pct"></span></div>
+      <div class="big"><span id="proVal">0</span><small> / <span id="proTarget">0</span> g</small></div>
+      <div class="bar"><div id="proBar" class="fill pro"></div></div>
+      <div id="proLeft" class="sub"></div>
+    </div>
+  </section>
+
+  <!-- Breakdown chart for week / month -->
+  <section id="breakdown" class="panel hidden">
+    <div class="panel-head">
+      <h2>Day by day</h2>
+      <div class="seg">
+        <button class="seg-btn active" data-metric="cal">kcal</button>
+        <button class="seg-btn" data-metric="pro">protein</button>
+      </div>
+    </div>
+    <div id="chart" class="chart"></div>
+    <div id="avgLine" class="sub center"></div>
+  </section>
+
+  <!-- Daily entry list -->
+  <section id="dayPanel" class="panel">
+    <div class="panel-head"><h2>Meals</h2></div>
+    <ul id="entryList" class="entries"></ul>
+    <p id="emptyMsg" class="empty">Nothing logged yet. Tap <b>+</b> to add food.</p>
+  </section>
+</main>
+
+<button id="addBtn" class="fab" aria-label="Add food">+</button>
+
+<!-- Add / edit sheet -->
+<dialog id="addDialog" class="sheet">
+  <form id="addForm" method="dialog">
+    <h2 id="formTitle">Add food</h2>
+    <label>Food
+      <input id="fName" list="foodList" placeholder="e.g. Chicken breast" required autocomplete="off">
+      <datalist id="foodList"></datalist>
+    </label>
+    <div class="row">
+      <label>Calories (kcal)
+        <input id="fCal" type="number" inputmode="decimal" min="0" step="any" required>
+      </label>
+      <label>Protein (g)
+        <input id="fPro" type="number" inputmode="decimal" min="0" step="any" required>
+      </label>
+    </div>
+    <div class="row">
+      <label>Servings
+        <input id="fQty" type="number" inputmode="decimal" min="0.1" step="any" value="1">
+      </label>
+      <label>Date
+        <input id="fDate" type="date" required>
+      </label>
+    </div>
+    <div id="quickFoods" class="chips"></div>
+    <div class="actions">
+      <button type="button" id="cancelBtn" class="btn ghost">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Settings sheet -->
+<dialog id="settingsDialog" class="sheet">
+  <form id="settingsForm" method="dialog">
+    <h2>Settings</h2>
+    <p class="sub">Daily targets. Weekly and monthly targets are worked out from these.</p>
+    <div class="row">
+      <label>Calories / day
+        <input id="sCal" type="number" inputmode="numeric" min="0" required>
+      </label>
+      <label>Protein / day (g)
+        <input id="sPro" type="number" inputmode="numeric" min="0" required>
+      </label>
+    </div>
+    <h3>Backup</h3>
+    <div class="row">
+      <button type="button" id="exportBtn" class="btn ghost">Export data</button>
+      <label class="btn ghost file-btn">Import data
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </label>
+    </div>
+    <button type="button" id="clearFoodsBtn" class="btn ghost danger-text">Clear saved foods</button>
+    <div class="actions">
+      <button type="button" id="settingsCancel" class="btn ghost">Close</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
