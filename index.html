@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <title>Fuel Log – Calorie & Protein Tracker</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header class="top">
@@ -35,14 +35,16 @@
     <div id="targetBadge" class="target-badge"></div>
     <div class="hero-body">
       <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="track" cx="100" cy="100" r="88"/>
-        <circle id="calRing" class="arc cal" cx="100" cy="100" r="88" pathLength="100"/>
-        <circle class="track" cx="100" cy="100" r="66"/>
-        <circle id="proRing" class="arc pro" cx="100" cy="100" r="66" pathLength="100"/>
+        <circle class="track cal" cx="100" cy="100" r="88"/>
+        <circle id="calRing" class="arc cal" cx="100" cy="100" r="88" stroke-dasharray="552.9" stroke-dashoffset="552.9"/>
+        <circle class="track pro" cx="100" cy="100" r="66"/>
+        <circle id="proRing" class="arc pro" cx="100" cy="100" r="66" stroke-dasharray="414.7" stroke-dashoffset="414.7"/>
       </svg>
       <div class="ring-center">
-        <div id="ringPct" class="ring-pct"></div>
-        <div class="ring-sub">of calorie target</div>
+        <div class="ring-sub">eaten</div>
+        <div id="ringCal" class="ring-cal">0</div>
+        <div id="ringCalOf" class="ring-of">of 2,800 kcal</div>
+        <div id="ringPct" class="ring-pct">0%</div>
       </div>
     </div>
     <div class="stats">
@@ -58,6 +60,7 @@
       </div>
     </div>
     <div id="paceLine" class="pace hidden"></div>
+    <div id="emptyHint" class="pace hidden">Nothing logged yet. Tap <b>+</b> to add your first meal.</div>
   </section>
 
   <!-- All three targets at a glance -->
@@ -150,6 +153,6 @@
   </form>
 </dialog>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

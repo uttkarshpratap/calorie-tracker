@@ -75,7 +75,9 @@
   const pctOf = (v, t) => (t ? (v / t) * 100 : 0);
 
   function setArc(el, pct, over) {
-    el.style.strokeDashoffset = 100 - Math.min(pct, 100); // circle uses pathLength=100
+    const c = 2 * Math.PI * Number(el.getAttribute('r'));
+    el.setAttribute('stroke-dasharray', c);
+    el.style.strokeDashoffset = c * (1 - Math.min(pct, 100) / 100);
     el.classList.toggle('over', !!over);
   }
 
@@ -93,7 +95,10 @@
     const calPct = pctOf(sum.cal, target.cal), proPct = pctOf(sum.pro, target.pro);
     setArc($('calRing'), calPct, sum.cal > target.cal);
     setArc($('proRing'), proPct, false);
-    $('ringPct').textContent = Math.round(calPct) + '%';
+    $('ringCal').textContent = r0(sum.cal);
+    $('ringCalOf').textContent = `of ${r0(target.cal)} kcal`;
+    $('ringPct').textContent = `${Math.round(calPct)}%`;
+    $('emptyHint').classList.toggle('hidden', sum.cal > 0 || sum.pro > 0);
 
     fillStat('cal', sum.cal, target.cal, 'kcal');
     fillStat('pro', sum.pro, target.pro, 'g');
@@ -135,7 +140,7 @@
   function miniRing(calPct, proPct, over) {
     const arc = (r, pct, cls) => {
       const c = 2 * Math.PI * r;
-      return `<circle class="track" cx="40" cy="40" r="${r}"/><circle class="arc ${cls}" cx="40" cy="40" r="${r}"
+      return `<circle class="track ${cls === 'pro' ? 'pro' : 'cal'}" cx="40" cy="40" r="${r}"/><circle class="arc ${cls}" cx="40" cy="40" r="${r}"
         stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(pct, 100) / 100)}"/>`;
     };
     return `<svg viewBox="0 0 80 80">${arc(35, calPct, over ? 'over' : 'cal')}${arc(26, proPct, 'pro')}</svg>`;
