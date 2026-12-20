@@ -160,3 +160,26 @@ input[type=date] { color-scheme: dark; }
 .g-target .c { color: var(--cal); }
 .g-target .p { color: var(--pro); }
 .g-sub { font-size: .65rem; color: var(--muted); margin-top: 2px; }
+
+/* ---------- Budget ---------- */
+:root { --bud: #38bdf8; }
+.budget { margin-top: 10px; background: rgba(15,23,42,.55); border-radius: 14px; padding: 10px 12px; }
+.bud-head { display: flex; justify-content: space-between; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+.bud-head b { color: var(--bud); font-size: 1rem; }
+.fill.bud { background: var(--bud); }
+.chart .b.cost { background: var(--bud); }
+.g-cost { font-size: .65rem; color: var(--bud); margin-top: 1px; }
+.entries .nums .r { color: var(--bud); }
+
+/* ---------- Staples + food picker ---------- */
+.staples-btn { width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 12px; border: 1px dashed var(--accent);
+  background: rgba(99,102,241,.12); color: var(--text); font-weight: 600; font-size: .9rem; }
+.staples-btn small { display: block; font-weight: 400; color: var(--muted); font-size: .75rem; margin-top: 2px; }
+.picker { max-height: 34vh; overflow-y: auto; margin: -4px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.picker:empty { display: none; }
+.picker .p-head { font-size: .7rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 8px 12px 4px; }
+.picker button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 9px 12px; }
+.picker button b { display: block; font-size: .9rem; font-weight: 500; }
+.picker button span { font-size: .75rem; color: var(--muted); }
+.hint { font-size: .72rem; color: var(--muted); margin: -4px 0 10px; }
+.row label { min-width: 0; }

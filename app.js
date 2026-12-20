@@ -4,7 +4,8 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------- state ----------
-  const defaults = { targets: { cal: 2800, pro: 100 }, entries: [], foods: {} };
+  const defaults = { targets: { cal: 2800, pro: 100, budget: 3000 }, entries: [], foods: {}, staples: null };
+  const LIB = window.FOOD_LIBRARY || [];
   let db = load();
   let view = 'day';          // day | week | month
   let anchor = todayStr();   // date the current period is built around
@@ -12,8 +13,16 @@
   let editingId = null;
 
   function load() {
-    try { return { ...defaults, ...JSON.parse(localStorage.getItem(KEY)) }; }
-    catch { return structuredClone(defaults); }
+    try { return normalize(JSON.parse(localStorage.getItem(KEY)) || {}); }
+    catch { return normalize({}); }
+  }
+  // Fill in fields that older saved data may not have
+  function normalize(d) {
+    const out = { ...structuredClone(defaults), ...d };
+    out.targets = { ...defaults.targets, ...(d.targets || {}) };
+    out.entries = (out.entries || []).map((e) => ({ price: 0, ...e }));
+    if (!out.staples) out.staples = structuredClone(window.DEFAULT_STAPLES || []);
+    return out;
   }
   function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
 
@@ -37,8 +46,12 @@
   function periodStats(v, a) {
     const days = periodDays(v, a);
     const per = days.map(totalsFor);
-    const sum = per.reduce((x, t) => ({ cal: x.cal + t.cal, pro: x.pro + t.pro }), { cal: 0, pro: 0 });
-    const target = { cal: db.targets.cal * days.length, pro: db.targets.pro * days.length };
+    const sum = per.reduce((x, t) => ({ cal: x.cal + t.cal, pro: x.pro + t.pro, cost: x.cost + t.cost }), { cal: 0, pro: 0, cost: 0 });
+    const target = {
+      cal: db.targets.cal * days.length,
+      pro: db.targets.pro * days.length,
+      cost: days.reduce((a, d) => a + dayBudget(d), 0),
+    };
     return { days, per, sum, target };
   }
 
@@ -65,11 +78,15 @@
 
   // ---------- totals ----------
   function totalsFor(date) {
-    let cal = 0, pro = 0;
-    for (const e of db.entries) if (e.date === date) { cal += e.cal * e.qty; pro += e.pro * e.qty; }
-    return { cal, pro };
+    let cal = 0, pro = 0, cost = 0;
+    for (const e of db.entries) if (e.date === date) { cal += e.cal * e.qty; pro += e.pro * e.qty; cost += (e.price || 0) * e.qty; }
+    return { cal, pro, cost };
   }
-  const r0 = (n) => Math.round(n).toLocaleString();
+  // Monthly budget spread evenly over the days of that month
+  function daysInMonth(s) { const d = parse(s); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+  function dayBudget(s) { return db.targets.budget / daysInMonth(s); }
+  const r0 = (n) => Math.round(n).toLocaleString('en-IN');
+  const rs = (n) => '₹' + r0(n);
 
   // ---------- render ----------
   const pctOf = (v, t) => (t ? (v / t) * 100 : 0);
@@ -102,6 +119,7 @@
 
     fillStat('cal', sum.cal, target.cal, 'kcal');
     fillStat('pro', sum.pro, target.pro, 'g');
+    renderBudget(days, sum, target);
     renderPace(days, sum);
     renderGlance();
 
@@ -120,6 +138,26 @@
     if (diff > 0) el.textContent = `${r0(diff)} ${unit} to go`;
     else if (k === 'cal' && val > tgt * 1.05) { el.textContent = `${r0(-diff)} ${unit} over`; el.classList.add('bad'); }
     else { el.textContent = '✓ Target hit'; el.classList.add('done'); }
+  }
+
+  function renderBudget(days, sum, target) {
+    $('budVal').textContent = rs(sum.cost);
+    $('budTarget').textContent = rs(target.cost);
+    const over = sum.cost > target.cost;
+    const bar = $('budBar');
+    bar.style.width = Math.min(pctOf(sum.cost, target.cost), 100) + '%';
+    bar.classList.toggle('over', over);
+    const el = $('budLeft');
+    el.className = 'stat-left' + (over ? ' bad' : '');
+    let txt = over ? `${rs(sum.cost - target.cost)} over budget` : `${rs(target.cost - sum.cost)} left`;
+    // Month projection: average spend per logged day × days in month
+    const idx = days.indexOf(todayStr());
+    const loggedDays = days.filter((d) => totalsFor(d).cost > 0).length;
+    if (view === 'month' && idx >= 0 && loggedDays) {
+      const proj = (sum.cost / loggedDays) * days.length;
+      txt += ` · on track for ${rs(proj)} this month`;
+    }
+    el.textContent = txt;
   }
 
   // For the current week/month: where you should be by today vs where you are
@@ -157,7 +195,8 @@
         <div class="g-title">${{ day: 'Day', week: 'Week', month: 'Month' }[v]}</div>
         <div class="g-ring">${miniRing(calPct, proPct, sum.cal > target.cal)}<span>${Math.round(calPct)}%</span></div>
         <div class="g-target"><span class="c">${short(target.cal)}</span> · <span class="p">${short(target.pro)}g</span></div>
-        <div class="g-sub">${short(sum.cal)} kcal · ${r0(sum.pro)} g</div>`;
+        <div class="g-sub">${short(sum.cal)} kcal · ${r0(sum.pro)} g</div>
+        <div class="g-cost">${rs(sum.cost)} / ${rs(target.cost)}</div>`;
     });
   }
 
@@ -171,7 +210,7 @@
       const time = new Date(e.ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
       li.innerHTML = `
         <div class="name"><b></b><span>${e.qty !== 1 ? e.qty + ' × · ' : ''}${time}</span></div>
-        <div class="nums"><div class="c">${r0(e.cal * e.qty)} kcal</div><div class="p">${r0(e.pro * e.qty)} g</div></div>
+        <div class="nums"><div class="c">${r0(e.cal * e.qty)} kcal</div><div class="p">${r0(e.pro * e.qty)} g</div><div class="r">${rs(e.price * e.qty)}</div></div>
         <button class="edit" aria-label="Edit">✎</button>
         <button class="del" aria-label="Delete">✕</button>`;
       li.querySelector('b').textContent = e.name; // safe text
@@ -182,12 +221,35 @@
       };
       list.appendChild(li);
     }
+    renderStaplesBtn();
+  }
+
+  // ---------- daily staples ----------
+  function staplesItems() {
+    return db.staples.map((s) => ({ ...s, food: findFood(s.name) })).filter((s) => s.food);
+  }
+  function renderStaplesBtn() {
+    const items = staplesItems();
+    const btn = $('staplesBtn');
+    btn.classList.toggle('hidden', !items.length);
+    const t = items.reduce((a, s) => ({ cal: a.cal + s.food.cal * s.qty, pro: a.pro + s.food.pro * s.qty, cost: a.cost + s.food.price * s.qty }), { cal: 0, pro: 0, cost: 0 });
+    btn.innerHTML = `⚡ Add daily staples<small>${items.map((s) => `${s.qty}× ${shortName(s.name)}`).join(' · ')}<br>${r0(t.cal)} kcal · ${r0(t.pro)} g · ${rs(t.cost)}</small>`;
+  }
+  const shortName = (n) => n.replace(/\s*\(.*\)/, '');
+  function addStaples() {
+    const already = db.entries.some((e) => e.date === anchor && e.staple);
+    if (already && !confirm('Staples are already logged for this day. Add them again?')) return;
+    let ts = Date.now();
+    for (const s of staplesItems()) {
+      db.entries.push({ id: newId(), name: s.name, cal: s.food.cal, pro: s.food.pro, price: s.food.price, qty: s.qty, date: anchor, ts: ts++, staple: true });
+    }
+    save(); render();
   }
 
   function renderChart(days, per) {
     const chart = $('chart');
-    const daily = db.targets[metric];
     const vals = per.map((t) => t[metric]);
+    const daily = metric === 'cost' ? dayBudget(days[0]) : db.targets[metric];
     const max = Math.max(daily * 1.25, ...vals) || 1;
     const today = todayStr();
     chart.innerHTML = '';
@@ -203,7 +265,7 @@
       const b = document.createElement('div');
       let cls = metric;
       if (vals[i] === 0) cls = 'zero';
-      else if (metric === 'cal' && vals[i] > daily) cls = 'over';
+      else if (metric !== 'pro' && vals[i] > daily) cls = 'over';
       b.className = 'b ' + cls;
       b.style.height = (vals[i] / max) * 100 + '%';
       col.appendChild(b);
@@ -227,17 +289,36 @@
 
     const logged = vals.filter((v) => v > 0);
     const avg = logged.length ? logged.reduce((a, b) => a + b, 0) / logged.length : 0;
-    const hit = vals.filter((v) => (metric === 'cal' ? v >= daily * 0.9 && v <= daily * 1.1 : v >= daily)).length;
-    const unit = metric === 'cal' ? 'kcal' : 'g';
-    $('avgLine').textContent = logged.length
-      ? `Avg ${r0(avg)} ${unit}/day over ${logged.length} logged day${logged.length > 1 ? 's' : ''} · target hit ${hit}×`
-      : 'No days logged in this period';
+    const nDays = `${logged.length} logged day${logged.length > 1 ? 's' : ''}`;
+    let txt;
+    if (metric === 'cost') {
+      const under = logged.filter((v) => v <= daily).length;
+      txt = `Avg ${rs(avg)}/day over ${nDays} · within budget ${under}×`;
+    } else {
+      const hit = vals.filter((v) => (metric === 'cal' ? v >= daily * 0.9 && v <= daily * 1.1 : v >= daily)).length;
+      txt = `Avg ${r0(avg)} ${metric === 'cal' ? 'kcal' : 'g'}/day over ${nDays} · target hit ${hit}×`;
+    }
+    $('avgLine').textContent = logged.length ? txt : 'No days logged in this period';
   }
 
   function setView(v) {
     view = v;
     document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === v));
     render();
+  }
+
+  // ---------- foods ----------
+  const newId = () => crypto.randomUUID?.() || String(Date.now() + Math.random());
+  // Your own saved values override the built-in library
+  function findFood(name) {
+    const mine = db.foods[name];
+    const lib = LIB.find((f) => f.name === name);
+    if (!mine && !lib) return null;
+    return { name, price: 0, ...(lib || {}), ...(mine || {}) };
+  }
+  function allFoods() {
+    const names = new Set([...Object.keys(db.foods), ...LIB.map((f) => f.name)]);
+    return [...names].map(findFood);
   }
 
   // ---------- add / edit ----------
@@ -247,30 +328,49 @@
     $('fName').value = entry ? entry.name : '';
     $('fCal').value = entry ? entry.cal : '';
     $('fPro').value = entry ? entry.pro : '';
+    $('fPrice').value = entry ? entry.price || 0 : '';
     $('fQty').value = entry ? entry.qty : 1;
     $('fDate').value = entry ? entry.date : (view === 'day' ? anchor : todayStr());
-    renderFoods();
+    renderPicker(entry ? null : '');
     $('addDialog').showModal();
-    if (!entry) setTimeout(() => $('fName').focus(), 50);
   }
 
-  function renderFoods() {
-    const foods = Object.entries(db.foods).sort((a, b) => b[1].uses - a[1].uses);
-    $('foodList').innerHTML = foods.map(([n]) => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
-    const chips = $('quickFoods');
-    chips.innerHTML = '';
-    foods.slice(0, 8).forEach(([name, f]) => {
-      const c = document.createElement('button');
-      c.type = 'button'; c.className = 'chip';
-      c.textContent = name;
-      c.onclick = () => { $('fName').value = name; $('fCal').value = f.cal; $('fPro').value = f.pro; };
-      chips.appendChild(c);
-    });
+  function fillFrom(f) {
+    $('fName').value = f.name; $('fCal').value = f.cal; $('fPro').value = f.pro; $('fPrice').value = f.price;
+    $('foodPicker').innerHTML = '';
+    $('fQty').focus(); $('fQty').select();
+  }
+
+  // q === null hides the list; '' shows your frequent foods + whole library
+  function renderPicker(q) {
+    const box = $('foodPicker');
+    box.innerHTML = '';
+    if (q === null) return;
+    const term = q.trim().toLowerCase();
+    let foods = allFoods();
+    if (term) foods = foods.filter((f) => f.name.toLowerCase().includes(term) || (f.tag || '').toLowerCase().includes(term));
+    foods.sort((a, b) => (b.uses || 0) - (a.uses || 0));
+    const frequent = term ? [] : foods.filter((f) => f.uses).slice(0, 6);
+    const rest = term ? foods : foods.filter((f) => !frequent.includes(f));
+    const section = (title, list) => {
+      if (!list.length) return;
+      const h = document.createElement('div'); h.className = 'p-head'; h.textContent = title; box.appendChild(h);
+      for (const f of list.slice(0, 60)) {
+        const b = document.createElement('button'); b.type = 'button';
+        b.innerHTML = `<b></b><span>${r0(f.cal)} kcal · ${f.pro} g protein · ${rs(f.price)}</span>`;
+        b.querySelector('b').textContent = f.name;
+        b.onclick = () => fillFrom(f);
+        box.appendChild(b);
+      }
+    };
+    section('Frequent', frequent);
+    section(term ? 'Matches' : 'Food list', rest);
   }
 
   $('fName').addEventListener('input', () => {
-    const f = db.foods[$('fName').value.trim()];
-    if (f) { $('fCal').value = f.cal; $('fPro').value = f.pro; }
+    const f = findFood($('fName').value.trim());
+    if (f) { $('fCal').value = f.cal; $('fPro').value = f.pro; $('fPrice').value = f.price; }
+    renderPicker($('fName').value);
   });
 
   $('addForm').addEventListener('submit', (ev) => {
@@ -278,16 +378,17 @@
     const name = $('fName').value.trim();
     const cal = parseFloat($('fCal').value) || 0;
     const pro = parseFloat($('fPro').value) || 0;
+    const price = parseFloat($('fPrice').value) || 0;
     const qty = parseFloat($('fQty').value) || 1;
     const date = $('fDate').value || todayStr();
     if (!name) return;
     if (editingId) {
-      Object.assign(db.entries.find((e) => e.id === editingId), { name, cal, pro, qty, date });
+      Object.assign(db.entries.find((e) => e.id === editingId), { name, cal, pro, price, qty, date });
     } else {
-      db.entries.push({ id: crypto.randomUUID?.() || String(Date.now() + Math.random()), name, cal, pro, qty, date, ts: Date.now() });
+      db.entries.push({ id: newId(), name, cal, pro, price, qty, date, ts: Date.now() });
     }
     const prev = db.foods[name];
-    db.foods[name] = { cal, pro, uses: (prev?.uses || 0) + 1 }; // remember per-serving values
+    db.foods[name] = { cal, pro, price, uses: (prev?.uses || 0) + 1 }; // remember per-serving values
     save();
     $('addDialog').close();
     if (view === 'day') anchor = date;
@@ -298,11 +399,12 @@
   function openSettings() {
     $('sCal').value = db.targets.cal;
     $('sPro').value = db.targets.pro;
+    $('sBudget').value = db.targets.budget;
     $('settingsDialog').showModal();
   }
   $('settingsForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
-    db.targets = { cal: +$('sCal').value || 0, pro: +$('sPro').value || 0 };
+    db.targets = { cal: +$('sCal').value || 0, pro: +$('sPro').value || 0, budget: +$('sBudget').value || 0 };
     save(); $('settingsDialog').close(); render();
   });
   $('exportBtn').onclick = () => {
@@ -320,12 +422,12 @@
       const data = JSON.parse(await file.text());
       if (!Array.isArray(data.entries)) throw new Error('bad file');
       if (!confirm(`Replace current data with ${data.entries.length} entries from backup?`)) return;
-      db = { ...defaults, ...data }; save(); $('settingsDialog').close(); render();
+      db = normalize(data); save(); $('settingsDialog').close(); render();
     } catch { alert('That file is not a valid Fuel Log backup.'); }
     ev.target.value = '';
   };
   $('clearFoodsBtn').onclick = () => {
-    if (confirm('Forget all saved foods? (Logged entries are kept.)')) { db.foods = {}; save(); }
+    if (confirm('Forget your saved foods and prices? (Logged entries and the built-in list are kept.)')) { db.foods = {}; save(); render(); }
   };
 
   // ---------- wiring ----------
@@ -339,6 +441,7 @@
   $('nextBtn').onclick = () => shift(1);
   $('todayBtn').onclick = () => { anchor = todayStr(); render(); };
   $('addBtn').onclick = () => openAdd();
+  $('staplesBtn').onclick = addStaples;
   $('cancelBtn').onclick = () => $('addDialog').close();
   $('settingsBtn').onclick = openSettings;
   $('settingsCancel').onclick = () => $('settingsDialog').close();

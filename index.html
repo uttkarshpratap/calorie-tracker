@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <title>Fuel Log – Calorie & Protein Tracker</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -59,6 +59,11 @@
         <div id="proLeft" class="stat-left"></div>
       </div>
     </div>
+    <div class="budget">
+      <div class="bud-head"><span>💰 Budget</span><span><b id="budVal">₹0</b> / <span id="budTarget">₹0</span></span></div>
+      <div class="bar"><div id="budBar" class="fill bud"></div></div>
+      <div id="budLeft" class="stat-left"></div>
+    </div>
     <div id="paceLine" class="pace hidden"></div>
     <div id="emptyHint" class="pace hidden">Nothing logged yet. Tap <b>+</b> to add your first meal.</div>
   </section>
@@ -77,6 +82,7 @@
       <div class="seg">
         <button class="seg-btn active" data-metric="cal">kcal</button>
         <button class="seg-btn" data-metric="pro">protein</button>
+        <button class="seg-btn" data-metric="cost">₹</button>
       </div>
     </div>
     <div id="chart" class="chart"></div>
@@ -86,6 +92,7 @@
   <!-- Daily entry list -->
   <section id="dayPanel" class="panel">
     <div class="panel-head"><h2>Meals</h2></div>
+    <button id="staplesBtn" class="staples-btn"></button>
     <ul id="entryList" class="entries"></ul>
     <p id="emptyMsg" class="empty">Nothing logged yet. Tap <b>+</b> to add food.</p>
   </section>
@@ -98,9 +105,9 @@
   <form id="addForm" method="dialog">
     <h2 id="formTitle">Add food</h2>
     <label>Food
-      <input id="fName" list="foodList" placeholder="e.g. Chicken breast" required autocomplete="off">
-      <datalist id="foodList"></datalist>
+      <input id="fName" placeholder="Search: egg, dal, paneer…" required autocomplete="off">
     </label>
+    <div id="foodPicker" class="picker"></div>
     <div class="row">
       <label>Calories (kcal)
         <input id="fCal" type="number" inputmode="decimal" min="0" step="any" required>
@@ -108,7 +115,11 @@
       <label>Protein (g)
         <input id="fPro" type="number" inputmode="decimal" min="0" step="any" required>
       </label>
+      <label>Price (₹)
+        <input id="fPrice" type="number" inputmode="decimal" min="0" step="any" value="0">
+      </label>
     </div>
+    <p class="hint">Values are per serving.</p>
     <div class="row">
       <label>Servings
         <input id="fQty" type="number" inputmode="decimal" min="0.1" step="any" value="1">
@@ -117,7 +128,6 @@
         <input id="fDate" type="date" required>
       </label>
     </div>
-    <div id="quickFoods" class="chips"></div>
     <div class="actions">
       <button type="button" id="cancelBtn" class="btn ghost">Cancel</button>
       <button type="submit" class="btn primary">Save</button>
@@ -138,6 +148,9 @@
         <input id="sPro" type="number" inputmode="numeric" min="0" required>
       </label>
     </div>
+    <label>Food budget / month (₹)
+      <input id="sBudget" type="number" inputmode="numeric" min="0" required>
+    </label>
     <h3>Backup</h3>
     <div class="row">
       <button type="button" id="exportBtn" class="btn ghost">Export data</button>
@@ -153,6 +166,7 @@
   </form>
 </dialog>
 
-<script src="app.js?v=3"></script>
+<script src="foods.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
