@@ -26,11 +26,20 @@
   function addDays(s, n) { const d = parse(s); d.setDate(d.getDate() + n); return fmt(d); }
   function weekStart(s) { const d = parse(s); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return fmt(d); } // Monday
 
-  function periodDays() {
-    if (view === 'day') return [anchor];
-    if (view === 'week') { const s = weekStart(anchor); return [...Array(7)].map((_, i) => addDays(s, i)); }
-    const d = parse(anchor), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  function periodDays(v = view, a = anchor) {
+    if (v === 'day') return [a];
+    if (v === 'week') { const s = weekStart(a); return [...Array(7)].map((_, i) => addDays(s, i)); }
+    const d = parse(a), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     return [...Array(n)].map((_, i) => fmt(new Date(d.getFullYear(), d.getMonth(), i + 1)));
+  }
+
+  // Totals and targets for a whole period
+  function periodStats(v, a) {
+    const days = periodDays(v, a);
+    const per = days.map(totalsFor);
+    const sum = per.reduce((x, t) => ({ cal: x.cal + t.cal, pro: x.pro + t.pro }), { cal: 0, pro: 0 });
+    const target = { cal: db.targets.cal * days.length, pro: db.targets.pro * days.length };
+    return { days, per, sum, target };
   }
 
   function shift(dir) {
@@ -63,18 +72,33 @@
   const r0 = (n) => Math.round(n).toLocaleString();
 
   // ---------- render ----------
+  const pctOf = (v, t) => (t ? (v / t) * 100 : 0);
+
+  function setArc(el, pct, over) {
+    el.style.strokeDashoffset = 100 - Math.min(pct, 100); // circle uses pathLength=100
+    el.classList.toggle('over', !!over);
+  }
+
   function render() {
-    const days = periodDays();
-    const n = days.length;
-    const per = days.map(totalsFor);
-    const sum = per.reduce((a, t) => ({ cal: a.cal + t.cal, pro: a.pro + t.pro }), { cal: 0, pro: 0 });
-    const target = { cal: db.targets.cal * n, pro: db.targets.pro * n };
+    const { days, per, sum, target } = periodStats(view, anchor);
 
     $('periodTitle').textContent = periodTitle(days);
     $('todayBtn').classList.toggle('hidden', days.includes(todayStr()));
 
-    fillCard('cal', sum.cal, target.cal, 'kcal');
-    fillCard('pro', sum.pro, target.pro, 'g');
+    // Main target badge
+    const name = { day: 'Daily', week: 'Weekly', month: 'Monthly' }[view];
+    $('targetBadge').innerHTML = `🎯 ${name} target<b><span class="t-cal">${r0(target.cal)} kcal</span> · <span class="t-pro">${r0(target.pro)} g protein</span></b>`;
+
+    // Big ring
+    const calPct = pctOf(sum.cal, target.cal), proPct = pctOf(sum.pro, target.pro);
+    setArc($('calRing'), calPct, sum.cal > target.cal);
+    setArc($('proRing'), proPct, false);
+    $('ringPct').textContent = Math.round(calPct) + '%';
+
+    fillStat('cal', sum.cal, target.cal, 'kcal');
+    fillStat('pro', sum.pro, target.pro, 'g');
+    renderPace(days, sum);
+    renderGlance();
 
     $('breakdown').classList.toggle('hidden', view === 'day');
     $('dayPanel').classList.toggle('hidden', view !== 'day');
@@ -82,17 +106,54 @@
     else renderChart(days, per);
   }
 
-  function fillCard(k, val, tgt, unit) {
-    const pct = tgt ? (val / tgt) * 100 : 0;
+  function fillStat(k, val, tgt, unit) {
     $(k + 'Val').textContent = r0(val);
     $(k + 'Target').textContent = r0(tgt);
-    $(k + 'Pct').textContent = Math.round(pct) + '%';
-    const bar = $(k + 'Bar');
-    bar.style.width = Math.min(pct, 100) + '%';
-    // Going over calories is flagged red; protein over target is fine.
-    bar.classList.toggle('over', k === 'cal' && val > tgt);
+    const el = $(k + 'Left');
     const diff = tgt - val;
-    $(k + 'Left').textContent = diff >= 0 ? `${r0(diff)} ${unit} to go` : `${r0(-diff)} ${unit} over`;
+    el.className = 'stat-left';
+    if (diff > 0) el.textContent = `${r0(diff)} ${unit} to go`;
+    else if (k === 'cal' && val > tgt * 1.05) { el.textContent = `${r0(-diff)} ${unit} over`; el.classList.add('bad'); }
+    else { el.textContent = '✓ Target hit'; el.classList.add('done'); }
+  }
+
+  // For the current week/month: where you should be by today vs where you are
+  function renderPace(days, sum) {
+    const t = todayStr(), el = $('paceLine');
+    const idx = days.indexOf(t);
+    if (view === 'day' || idx < 0) { el.classList.add('hidden'); return; }
+    const elapsed = idx + 1;
+    const exp = { cal: db.targets.cal * elapsed, pro: db.targets.pro * elapsed };
+    const need = (k, u) => {
+      const diff = exp[k] - sum[k];
+      return diff > 0 ? `<b>${r0(diff)} ${u}</b> more` : `<b>✓ ${u === 'g' ? 'protein' : 'calories'} on track</b>`;
+    };
+    el.innerHTML = `Day ${elapsed} of ${days.length} · to stay on pace by tonight:<br>${need('cal', 'kcal')} · ${need('pro', 'g')}`;
+    el.classList.remove('hidden');
+  }
+
+  function miniRing(calPct, proPct, over) {
+    const arc = (r, pct, cls) => {
+      const c = 2 * Math.PI * r;
+      return `<circle class="track" cx="40" cy="40" r="${r}"/><circle class="arc ${cls}" cx="40" cy="40" r="${r}"
+        stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(pct, 100) / 100)}"/>`;
+    };
+    return `<svg viewBox="0 0 80 80">${arc(35, calPct, over ? 'over' : 'cal')}${arc(26, proPct, 'pro')}</svg>`;
+  }
+
+  function renderGlance() {
+    const short = (n) => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : r0(n));
+    document.querySelectorAll('.g-card').forEach((card) => {
+      const v = card.dataset.view;
+      const { sum, target } = periodStats(v, anchor);
+      const calPct = pctOf(sum.cal, target.cal), proPct = pctOf(sum.pro, target.pro);
+      card.classList.toggle('active', v === view);
+      card.innerHTML = `
+        <div class="g-title">${{ day: 'Day', week: 'Week', month: 'Month' }[v]}</div>
+        <div class="g-ring">${miniRing(calPct, proPct, sum.cal > target.cal)}<span>${Math.round(calPct)}%</span></div>
+        <div class="g-target"><span class="c">${short(target.cal)}</span> · <span class="p">${short(target.pro)}g</span></div>
+        <div class="g-sub">${short(sum.cal)} kcal · ${r0(sum.pro)} g</div>`;
+    });
   }
 
   function renderEntries() {
@@ -263,7 +324,7 @@
   };
 
   // ---------- wiring ----------
-  document.querySelectorAll('.tab').forEach((t) => (t.onclick = () => setView(t.dataset.view)));
+  document.querySelectorAll('.tab, .g-card').forEach((t) => (t.onclick = () => setView(t.dataset.view)));
   document.querySelectorAll('.seg-btn').forEach((b) => (b.onclick = () => {
     metric = b.dataset.metric;
     document.querySelectorAll('.seg-btn').forEach((x) => x.classList.toggle('active', x === b));
