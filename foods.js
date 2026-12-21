@@ -1,18 +1,20 @@
 // Built-in food library: values are per serving shown in the name.
-// Prices are rough Indian market estimates (₹) – edit them freely; when you log a food
+// Your prices: peanut butter ₹433/kg, oats ₹350/kg, milk ₹33/400ml, banana ₹40/dozen.
+// Other prices are rough Indian market estimates (₹) – edit them freely; when you log a food
 // with a different price/kcal/protein, your values are remembered and used next time.
 window.FOOD_LIBRARY = [
   // --- Daily staples ---
   { name: 'Egg (1 whole)', cal: 72, pro: 6.3, price: 7, tag: 'Protein' },
-  { name: 'Oats bowl (50g oats + 250ml milk + 2 tbsp peanut butter)', cal: 525, pro: 22.5, price: 35, tag: 'Breakfast' },
-  { name: 'Power bowl 1000 kcal (50g oats + 400ml milk + 27g peanut butter + 4 bananas)', cal: 1000, pro: 31, price: 66, tag: 'Breakfast' },
+  { name: 'Oats bowl (50g oats + 250ml milk + 2 tbsp peanut butter)', cal: 525, pro: 22.5, price: 52, tag: 'Breakfast' },
+  { name: 'Power bowl 1000 kcal (50g oats + 400ml milk + 64g peanut butter + 4 small bananas)', cal: 1000, pro: 38, price: 92, tag: 'Breakfast' },
   { name: 'Rice, raw (100 g)', cal: 358, pro: 7, price: 6, tag: 'Grains' },
 
   // --- Breakfast parts ---
-  { name: 'Oats (50 g)', cal: 190, pro: 6.5, price: 10, tag: 'Breakfast' },
-  { name: 'Toned milk (250 ml)', cal: 145, pro: 8, price: 14, tag: 'Dairy' },
+  { name: 'Oats (50 g)', cal: 190, pro: 6.5, price: 17.5, tag: 'Breakfast' },
+  { name: 'Milk (400 ml pack)', cal: 232, pro: 12.8, price: 33, tag: 'Dairy' },
+  { name: 'Toned milk (250 ml)', cal: 145, pro: 8, price: 20.6, tag: 'Dairy' },
   { name: 'Full cream milk (250 ml)', cal: 210, pro: 8, price: 17, tag: 'Dairy' },
-  { name: 'Peanut butter (2 tbsp, 32 g)', cal: 190, pro: 8, price: 11, tag: 'Protein' },
+  { name: 'Peanut butter (2 tbsp, 32 g)', cal: 190, pro: 8, price: 13.9, tag: 'Protein' },
   { name: 'Bread (2 slices)', cal: 140, pro: 5, price: 5, tag: 'Breakfast' },
   { name: 'Poha (1 plate)', cal: 250, pro: 5, price: 10, tag: 'Breakfast' },
   { name: 'Upma (1 plate)', cal: 250, pro: 6, price: 10, tag: 'Breakfast' },
@@ -46,7 +48,7 @@ window.FOOD_LIBRARY = [
 
   // --- Sides & snacks ---
   { name: 'Mixed sabzi (1 katori)', cal: 120, pro: 3, price: 10, tag: 'Veg' },
-  { name: 'Banana (1 medium)', cal: 105, pro: 1.3, price: 6, tag: 'Fruit' },
+  { name: 'Banana (1 small)', cal: 50, pro: 0.6, price: 3.3, tag: 'Fruit' },
   { name: 'Ghee (1 tsp)', cal: 45, pro: 0, price: 4, tag: 'Extras' },
   { name: 'Samosa (1)', cal: 260, pro: 4, price: 15, tag: 'Snacks' },
   { name: 'Whey protein (1 scoop)', cal: 120, pro: 24, price: 60, tag: 'Protein' },
