@@ -5,7 +5,7 @@ window.FOOD_LIBRARY = [
   // --- Daily staples ---
   { name: 'Egg (1 whole)', cal: 72, pro: 6.3, price: 7, tag: 'Protein' },
   { name: 'Oats bowl (50g oats + 250ml milk + 2 tbsp peanut butter)', cal: 525, pro: 22.5, price: 35, tag: 'Breakfast' },
-  { name: 'Power bowl (100g oats + 400ml milk + 50g peanut butter + 4 bananas)', cal: 1329, pro: 43.5, price: 84, tag: 'Breakfast' },
+  { name: 'Power bowl 1000 kcal (50g oats + 400ml milk + 27g peanut butter + 4 bananas)', cal: 1000, pro: 31, price: 66, tag: 'Breakfast' },
   { name: 'Rice, raw (100 g)', cal: 358, pro: 7, price: 6, tag: 'Grains' },
 
   // --- Breakfast parts ---
